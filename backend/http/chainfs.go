@@ -242,7 +242,7 @@ func chainfsCallbackHandler(w http.ResponseWriter, r *http.Request, d *requestCo
 		w.WriteHeader(http.StatusOK)
 		html := `<!DOCTYPE html>
 <html>
-<head><title>Processing login...</title></head>
+<head>` + tabHeadTags() + `</head>
 <body>
 <p>Processing login, please wait...</p>
 <script>

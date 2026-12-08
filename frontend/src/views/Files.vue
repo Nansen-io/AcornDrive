@@ -380,7 +380,6 @@ export default {
       }
 
       mutations.replaceRequest(file);
-      document.title = `${document.title} - ${file.name}`;
     },
 
     async fetchFilesData() {
@@ -464,9 +463,6 @@ export default {
 
         if (state.sources.count > 1) {
           mutations.setCurrentSource(data.source);
-        }
-        if (res.path && res.path !== '/') {
-          document.title = `${document.title} - ${res.name}`;
         }
       } catch (e) {
         this.error = e;

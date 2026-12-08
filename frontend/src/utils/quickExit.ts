@@ -9,13 +9,14 @@
 
 import { clearLocalTraces } from "@/utils/auth";
 import { getApiPath } from "@/utils/url.js";
+import { TAB_TITLE } from "@/utils/tabTitle";
 
 // Same destination as the hub's Quick Exit.
 const NEUTRAL_SITE = "https://www.cnn.com";
 
 export function quickExit(): void {
   document.documentElement.style.display = "none";
-  document.title = "";
+  document.title = TAB_TITLE;
   try {
     navigator.sendBeacon(getApiPath("api/auth/logout"));
   } catch {

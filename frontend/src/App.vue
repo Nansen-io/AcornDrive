@@ -8,7 +8,7 @@
 <script>
 import { onMounted, onBeforeUnmount, computed, watch } from "vue";
 import { state, mutations } from "@/store"; // Import your store's mutations
-import { globalVars } from "@/utils/constants";
+import { TAB_TITLE } from "@/utils/tabTitle";
 mutations.setLoading("main-app", true);
 export default {
   name: "app",
@@ -16,13 +16,13 @@ export default {
   setup() {
     const showPrivacyScreen = computed(() => state.showPrivacyScreen);
 
-    // The tab title can carry the open file's name (views/Files.vue), and the blur does not
-    // cover the tab strip. Show only the app name while it is up.
+    // The blur does not cover the tab strip. The tab title is always "joliro"
+    // (utils/tabTitle.ts); this keeps it so while the screen is up, whatever set it.
     let titleBeforePrivacy = "";
     watch(showPrivacyScreen, (shown) => {
       if (shown) {
         titleBeforePrivacy = document.title;
-        document.title = globalVars.name;
+        document.title = TAB_TITLE;
       } else if (titleBeforePrivacy) {
         document.title = titleBeforePrivacy;
         titleBeforePrivacy = "";

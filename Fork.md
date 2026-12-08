@@ -86,7 +86,8 @@ Brings Drive in line with the other Joliro apps:
 - **Idle sign-out after 30 minutes**, with a warning and countdown for the last 5 (`utils/idle.ts`, `IdleWarning.vue`). It signs out of Drive and B2C, then lands on `https://www.joliro.org/login?signedOut=idle`. Last activity is shared across tabs in localStorage. A browser that restores the session is signed out before anything is drawn. The server sets `drive_new_session` at each real sign-in so a fresh login isn't mistaken for a stale one.
 - **Quick Exit** button (red, next to Privacy screen). It blanks the page, signs out with a beacon, clears local traces, then `location.replace("https://www.cnn.com")`, the same as the hub (`utils/quickExit.ts`).
 - **Local traces removed on every sign-out path**: `displayPreferences`, `sharepass:*` and the last-activity time (`clearLocalTraces`, mirrored in the `/api/auth/slo` page). Share passwords now live in sessionStorage. `viewModeHistory` is no longer written; nothing ever read it.
-- **Privacy screen** now sits above toasts and the preview overlays, and hides the file name from the tab title while up.
+- **Privacy screen** now sits above toasts and the preview overlays.
+- **Tab title and icon** are "joliro" and the hub's koru favicon.ico on every page, the same as every joliro tool (8 December 2026): no app name, folder or file name, or share title, and no custom favicon from the config or a share. Server: `backend/http/static.go` (`tabTitle`, the icon assets, `/favicon.ico`); frontend: `frontend/src/utils/tabTitle.ts`.
 
 The hub's single logout must call Drive at `/api/auth/slo`. On 7 Oct the hub was pointed at `/slo.html` (a Chain-FS-FrontEnd path), which Drive serves as the app shell with `X-Frame-Options: DENY`. That was reverted 9 Oct in ACORN-LandingPage `src/lib/auth/single-logout.ts`.
 

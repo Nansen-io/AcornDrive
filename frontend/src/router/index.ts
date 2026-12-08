@@ -6,6 +6,7 @@ import Settings from "@/views/Settings.vue";
 import Errors from "@/views/Errors.vue";
 import Tools from "@/views/Tools.vue";
 import { globalVars } from "@/utils/constants";
+import { TAB_TITLE } from "@/utils/tabTitle";
 import { getters, state } from "@/store";
 import { mutations } from "@/store";
 import { validateLogin } from "@/utils/auth";
@@ -150,7 +151,7 @@ router.beforeResolve(async (to, from, next) => {
     return next(false);
   }
 
-  document.title = globalVars.name;
+  document.title = TAB_TITLE;
   mutations.setRoute(to);
 
   if (

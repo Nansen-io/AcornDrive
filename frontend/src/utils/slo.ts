@@ -20,6 +20,7 @@
 // window.close(), the session is over regardless.
 
 import { clearLocalTraces } from "@/utils/auth";
+import { TAB_TITLE } from "@/utils/tabTitle";
 
 const CHANNEL_NAME = "joliro-slo";
 
@@ -42,7 +43,7 @@ export function clearTheScreen(): void {
   // there. Clearing first means the worst case is a blank, calm tab rather than a listing
   // left open.
   try {
-    document.title = HEADING;
+    document.title = TAB_TITLE;
 
     const overlay = document.createElement("div");
     overlay.setAttribute("role", "status");

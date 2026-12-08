@@ -292,7 +292,7 @@ func sloHandler(w http.ResponseWriter, r *http.Request, _ *requestContext) (int,
 
 	w.Header().Del("X-Frame-Options")
 	w.Header().Set("Content-Security-Policy",
-		"default-src 'none'; script-src 'nonce-"+nonce+"'; base-uri 'none'; form-action 'none'; "+
+		"default-src 'none'; img-src 'self'; script-src 'nonce-"+nonce+"'; base-uri 'none'; form-action 'none'; "+
 			"frame-ancestors "+strings.Join(sloFrameAncestors, " "))
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
@@ -307,7 +307,7 @@ func sloHandler(w http.ResponseWriter, r *http.Request, _ *requestContext) (int,
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Signed out</title>
+` + tabHeadTags() + `
 </head>
 <body style="margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.75rem;padding:2rem;text-align:center;background:#ffffff;color:#1f2933;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
 <h1 style="margin:0;font-size:1.25rem;font-weight:600">You have been signed out</h1>

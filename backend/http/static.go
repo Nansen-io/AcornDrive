@@ -18,6 +18,29 @@ import (
 
 var templateRenderer *TemplateRenderer
 
+// Every joliro tool shows the same browser tab: the title "joliro" and the hub's koru icon.
+// The tab title and icon show in browser history, the tab strip and the task bar, often on a
+// computer someone else uses, so they never carry the app's name, a folder or file name, a
+// share's title or anything else from the page. No setting overrides them: not the config's
+// frontend.name or frontend.favicon, and not a share's title or favicon. The frontend keeps
+// the same title once the app is running (frontend/src/utils/tabTitle.ts).
+const tabTitle = "joliro"
+
+// The suite's standard icons, as built from frontend/public/img/icons.
+const (
+	tabIconAsset        = "img/icons/favicon.ico"          // 16, 32 and 48 px, byte-identical to the hub's
+	homeScreenIconAsset = "img/icons/apple-touch-icon.png" // 180 px
+	appIcon192Asset     = "img/icons/icon-192.png"
+	appIcon512Asset     = "img/icons/icon-512.png"
+)
+
+// tabHeadTags is the tab title and icon for the small pages the backend writes itself
+// (signed out, processing login), so they match the app's own pages.
+func tabHeadTags() string {
+	return "<title>" + tabTitle + "</title>\n" +
+		`<link rel="icon" href="` + config.Server.BaseURL + "public/static/" + tabIconAsset + `" sizes="16x16 32x32 48x48">`
+}
+
 type TemplateRenderer struct {
 	templates *template.Template
 	devMode   bool
@@ -90,26 +113,15 @@ func handleWithStaticData(w http.ResponseWriter, r *http.Request, d *requestCont
 	defaultThemeColor := "#455a64"
 	staticURL := config.Server.BaseURL + "public/static"
 	description := config.Frontend.Description
-	title := config.Frontend.Name
 	disableSidebar := false
 
-	// Use custom favicon if configured and validated, otherwise fall back to default
-	favicon := staticURL + "/favicon"
+	// The tab icon is the suite's, whatever the config or a share sets (see tabTitle above).
+	favicon := staticURL + "/" + tabIconAsset
 	data := make(map[string]interface{})
 	disableNavButtons := settings.Config.Frontend.DisableNavButtons
 	if d.share != nil && d.shareValid {
-		if d.share.Favicon != "" {
-			if strings.HasPrefix(d.share.Favicon, "http") {
-				favicon = d.share.Favicon
-			} else {
-				favicon = staticURL + "/" + d.share.Favicon
-			}
-		}
 		if d.share.Description != "" {
 			description = d.share.Description
-		}
-		if d.share.Title != "" {
-			title = d.share.Title
 		}
 		if d.share.ShareTheme != "" {
 			theme, ok := config.Frontend.Styling.CustomThemeOptions[d.share.ShareTheme]
@@ -131,7 +143,7 @@ func handleWithStaticData(w http.ResponseWriter, r *http.Request, d *requestCont
 	loginIcon := staticURL + "/loginIcon"
 	data["htmlVars"] = map[string]interface{}{
 		"nonce":             nonce,
-		"title":             title,
+		"title":             tabTitle,
 		"customCSS":         config.Frontend.Styling.CustomCSSRaw,
 		"userSelectedTheme": userSelectedTheme,
 		"lightBackground":   config.Frontend.Styling.LightBackground,
@@ -141,8 +153,10 @@ func handleWithStaticData(w http.ResponseWriter, r *http.Request, d *requestCont
 		"favicon":           favicon,
 		"loginIcon":         loginIcon,
 		"color":             defaultThemeColor,
-		"winIcon":           staticURL + "/img/icons/mstile-144x144.png",
-		"appIcon":           staticURL + "/img/icons/android-chrome-256x256.png",
+		"winIcon":           staticURL + "/" + appIcon192Asset,
+		"appIcon":           staticURL + "/" + homeScreenIconAsset,
+		"appIcon192":        staticURL + "/" + appIcon192Asset,
+		"appIcon512":        staticURL + "/" + appIcon512Asset,
 		"description":       description,
 	}
 	// variables consumed by frontend as json
@@ -253,10 +267,11 @@ func staticAssetHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		// Use embedded default
 		assetPath = settings.Env.FaviconEmbeddedPath
+	case "favicon.ico":
+		// The suite's tab icon, for browsers that ask for /favicon.ico whatever a page links.
+		assetPath = tabIconAsset
 	case "manifest.json":
 		assetPath = "img/icons/manifest.json"
-	case "site.webmanifest":
-		assetPath = "img/icons/site.webmanifest"
 	case "loginIcon":
 		// Handle custom login icon from filesystem
 		if settings.Env.LoginIconIsCustom {
