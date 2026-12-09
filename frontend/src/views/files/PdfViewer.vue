@@ -30,6 +30,15 @@
 //
 // pdfjs is loaded with a dynamic import so it becomes its own chunk: nobody who never
 // opens a PDF pays for it, which matters on a slow or metered connection.
+//
+// It is pdfjs's legacy build. The modern build of pdfjs 6 calls browser features that are
+// newer than many phones and older computers have (Map.prototype.getOrInsertComputed, for
+// one); the legacy build carries polyfills, so a PDF opens on the same devices as before.
+//
+// pdfjs 6 decodes JBIG2, CCITT and JPEG 2000 images (common in scanned documents) with
+// code it loads from `wasmUrl`. vite.config.ts copies those files next to the worker. The
+// static files' CSP has no 'wasm-unsafe-eval', so WebAssembly is switched off and pdfjs
+// uses its plain JavaScript decoders, as pdfjs 4 did.
 export default {
   name: "PdfViewer",
   props: {
@@ -74,13 +83,15 @@ export default {
       return this.renderSeq;
     },
     destroyDoc() {
-      if (this.doc) {
+      // pdfjs 6 removed PDFDocumentProxy.destroy(). Destroying the loading task frees the
+      // document and its worker, which is what that method did.
+      if (this.loadingTask) {
         try {
-          this.doc.destroy();
+          this.loadingTask.destroy();
         } catch {
           // Nothing useful to do; the page is going away regardless.
         }
-        this.doc = null;
+        this.loadingTask = null;
       }
     },
     async load() {
@@ -97,13 +108,14 @@ export default {
       this.loading = true;
       this.error = "";
       try {
-        const pdfjs = await import("pdfjs-dist");
+        const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
         // Same-origin worker, bundled by Vite. The baseline CSP allows script-src 'self',
         // and worker-src falls back to it, so no policy change is needed.
-        pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-          "pdfjs-dist/build/pdf.worker.min.mjs",
+        const workerSrc = new URL(
+          "pdfjs-dist/legacy/build/pdf.worker.min.mjs",
           import.meta.url,
         ).toString();
+        pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 
         // Fetched as data, deliberately. A navigation here is what let the browser's
         // download preference take over.
@@ -113,8 +125,14 @@ export default {
         }
         const bytes = new Uint8Array(await res.arrayBuffer());
 
-        const doc = await pdfjs.getDocument({ data: bytes }).promise;
-        this.doc = doc;
+        const loadingTask = pdfjs.getDocument({
+          data: bytes,
+          // The decoders sit in pdfjs-wasm/ beside the worker (see vite.config.ts).
+          wasmUrl: new URL("pdfjs-wasm/", workerSrc).toString(),
+          useWasm: false,
+        });
+        this.loadingTask = loadingTask;
+        const doc = await loadingTask.promise;
         this.loading = false;
         await this.$nextTick();
         await this.renderAll(doc, seq);

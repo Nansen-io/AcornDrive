@@ -25,7 +25,8 @@ if (!checkOnly && !DEEPL_API_KEY) {
   process.exit(1);
 }
 
-const translator = checkOnly ? null : new deepl.Translator(DEEPL_API_KEY);
+// deepl-node 2 removed Translator; DeepLClient has the same methods.
+const translator = checkOnly ? null : new deepl.DeepLClient(DEEPL_API_KEY);
 
 const deeplLangMap = {
   'zh-cn': 'ZH-HANS',

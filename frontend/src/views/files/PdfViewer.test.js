@@ -1,5 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import PdfViewer from "@/views/files/PdfViewer.vue";
+import source from "@/views/files/PdfViewer.vue?raw";
 
 // What this is protecting.
 //
@@ -59,20 +60,37 @@ describe("nextRenderSeq", () => {
 });
 
 describe("the pinned pdfjs version", () => {
-  // pdfjs 6.2.108 was installed first and could never have worked. It calls
+  // pdfjs 6.2.108 was installed first and could never have worked. Its modern build calls
   // Map.prototype.getOrInsertComputed, a proposal-stage method absent from shipping
   // browsers -- Chromium 141 does not have it -- so every render threw an internal error
   // regardless of the arguments passed. Proven with the real library in real Chromium, not
   // inferred.
   //
-  // The 4.x line renders correctly, and takes canvasContext. The 5+ line replaced that with
-  // a canvas parameter, so version and call signature have to move together. A careless
-  // major bump breaks rendering silently, which is exactly how this feature burned five
-  // deploys, so the pin is asserted here rather than trusted to a comment.
-  it("stays on the 4.x line, which shipping browsers can actually run", async () => {
+  // The 6.x line is used through its legacy build, which polyfills those methods. pdfjs 6
+  // also removed PDFDocumentProxy.destroy() and decodes JBIG2, CCITT and JPEG 2000 images
+  // with files it loads from `wasmUrl`. Version, build and call signature have to move
+  // together. A careless major bump breaks rendering silently, which is exactly how this
+  // feature burned five deploys, so the pin is asserted here rather than trusted to a comment.
+  it("stays on the 6.x line", async () => {
     const pkg = await import("../../../package.json");
     const range = (pkg.default || pkg).dependencies["pdfjs-dist"];
-    expect(range).toMatch(/^\^?4\./);
+    expect(range).toMatch(/^\^?6\./);
+  });
+
+  it("uses the legacy build, the decoder files and the loading task's destroy", () => {
+    expect(source).toContain('import("pdfjs-dist/legacy/build/pdf.mjs")');
+    expect(source).toContain('"pdfjs-dist/legacy/build/pdf.worker.min.mjs"');
+    expect(source).toContain("wasmUrl:");
+    expect(source).toContain("this.loadingTask.destroy()");
+    expect(source).not.toMatch(/this\.doc\.destroy\(/);
+  });
+
+  it("destroys the loading task, then lets it go", () => {
+    const destroy = vi.fn();
+    const ctx = { loadingTask: { destroy } };
+    PdfViewer.methods.destroyDoc.call(ctx);
+    expect(destroy).toHaveBeenCalledOnce();
+    expect(ctx.loadingTask).toBeNull();
   });
 });
 
