@@ -20,11 +20,11 @@ This guide covers building, testing, developing, and deploying AcornDrive.
 ## Prerequisites
 
 **Backend (Go):**
-- Go 1.25.0 or higher
+- Go 1.27.4 or higher
 - git
 
 **Frontend (Vue.js):**
-- Node.js 18+ (LTS recommended)
+- Node.js 26 (the current LTS, as the Docker build uses), or 22.22.2+ / 24.15+
 - npm 9+ or yarn
 
 **Operating System:**

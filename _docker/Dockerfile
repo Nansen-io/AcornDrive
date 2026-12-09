@@ -1,6 +1,6 @@
-FROM gtstef/ffmpeg:8.0.1-decode AS ffmpeg
+FROM gtstef/ffmpeg:9.1-decode AS ffmpeg
 
-FROM node:jod-slim AS nbuild
+FROM node:26.14.0-slim AS nbuild
 WORKDIR /app
 # Copy the lockfile too and install with `npm ci` so the build is reproducible. Installing from
 # package.json alone re-resolves every transitive dependency on each build, which silently pulled a
@@ -13,7 +13,7 @@ RUN npm ci --maxsockets 1
 COPY ./frontend/ ./
 RUN npm run build:docker
 
-FROM golang:alpine AS base
+FROM golang:1.27.4-alpine AS base
 ARG VERSION
 ARG REVISION
 WORKDIR /app
@@ -28,7 +28,7 @@ RUN go build -tags mupdf,musl -ldflags="-w -s \
   -o filebrowser .
 RUN upx filebrowser
 
-FROM alpine:latest
+FROM alpine:3.25.0
 ARG CONFIG_FILE=config.yaml
 COPY --from=ffmpeg [ "/ffmpeg", "/ffprobe", "/usr/local/bin/" ]
 ENV FILEBROWSER_FFMPEG_PATH="/usr/local/bin/"
